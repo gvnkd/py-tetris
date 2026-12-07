@@ -1,11 +1,14 @@
 """Procedural sound effects and the Korobeiniki background music."""
 
+import logging
 import math
 import struct
 from array import array
 from dataclasses import dataclass
 
 import pygame
+
+_log = logging.getLogger(__name__)
 
 
 def _tone(freq: float, ms: int, vol: float, rate: int = 22050) -> bytes:
@@ -51,7 +54,7 @@ class Sounds:
             s.tspin = pygame.mixer.Sound(buffer=_tone(1046, 90, 0.5, rate))
             s.over = pygame.mixer.Sound(buffer=_tone(110, 700, 0.5, rate))
         except pygame.error:
-            pass
+            _log.debug("sound effects unavailable", exc_info=True)
         return s
 
     def play(self, name: str) -> None:
@@ -63,7 +66,10 @@ class Sounds:
 
 
 _NOTE_INDEX: dict[str, int] = {
-    n: i for i, n in enumerate("C C# D D# E F F# G G# A A# B".split())
+    n: i
+    for i, n in enumerate(
+        ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+    )
 }
 
 
@@ -85,71 +91,137 @@ def note_freq(note: str) -> float:
 # NOTE: 35149.mid and the score PNGs are in tmp/ for reference; the
 # MIDI does NOT contain this melody (no E or B notes at all).
 _P1: tuple[tuple[str, float], ...] = (  # motif, 32 beats (8 bars)
-    ("E5", 2), ("B4", 1), ("C5", 1),
-    ("D5", 1), ("E5", 0.5), ("D5", 0.5), ("C5", 1), ("B4", 1),
-    ("A4", 2), ("A4", 1), ("C5", 1),
-    ("E5", 2), ("D5", 1), ("C5", 1),
-    ("B4", 3), ("C5", 1),
-    ("D5", 2), ("E5", 2),
-    ("C5", 2), ("A4", 2),
+    ("E5", 2),
+    ("B4", 1),
+    ("C5", 1),
+    ("D5", 1),
+    ("E5", 0.5),
+    ("D5", 0.5),
+    ("C5", 1),
+    ("B4", 1),
+    ("A4", 2),
+    ("A4", 1),
+    ("C5", 1),
+    ("E5", 2),
+    ("D5", 1),
+    ("C5", 1),
+    ("B4", 3),
+    ("C5", 1),
+    ("D5", 2),
+    ("E5", 2),
+    ("C5", 2),
+    ("A4", 2),
     ("A4", 4),
 )
 _P2: tuple[tuple[str, float], ...] = (  # flourish + resolution, 32 beats
-    ("D5", 3), ("F5", 1), ("A5", 2), ("G5", 1), ("F5", 1),
-    ("E5", 3), ("C5", 1), ("E5", 2), ("D5", 1), ("C5", 1),
-    ("B4", 3), ("C5", 1),
-    ("D5", 2), ("E5", 2),
-    ("C5", 2), ("A4", 2),
+    ("D5", 3),
+    ("F5", 1),
+    ("A5", 2),
+    ("G5", 1),
+    ("F5", 1),
+    ("E5", 3),
+    ("C5", 1),
+    ("E5", 2),
+    ("D5", 1),
+    ("C5", 1),
+    ("B4", 3),
+    ("C5", 1),
+    ("D5", 2),
+    ("E5", 2),
+    ("C5", 2),
+    ("A4", 2),
     ("A4", 4),
 )
 _BRIDGE: tuple[tuple[str, float], ...] = (  # quarter-note bridge, 56 beats
-    ("E5", 4), ("C5", 4),
-    ("D5", 4), ("B4", 4),
-    ("C5", 4), ("A4", 4),
-    ("G4", 4), ("B4", 4),
-    ("E5", 4), ("C5", 4),
-    ("D5", 4), ("B4", 4),
-    ("C5", 2), ("E5", 2), ("A5", 4),
+    ("E5", 4),
+    ("C5", 4),
+    ("D5", 4),
+    ("B4", 4),
+    ("C5", 4),
+    ("A4", 4),
+    ("G4", 4),
+    ("B4", 4),
+    ("E5", 4),
+    ("C5", 4),
+    ("D5", 4),
+    ("B4", 4),
+    ("C5", 2),
+    ("E5", 2),
+    ("A5", 4),
 )
 _CLIMAX: tuple[tuple[str, float], ...] = (
     ("G5", 8),  # the held climax note (fermata bar in the score)
 )
 _RUN: tuple[tuple[str, float], ...] = (  # run-through of P1, 32 beats
-    ("E5", 2), ("B4", 1), ("C5", 1),
-    ("D5", 1), ("E5", 0.5), ("D5", 0.5), ("C5", 1), ("B4", 1),
-    ("A4", 2), ("A4", 1), ("C5", 1),
-    ("E5", 2), ("D5", 1), ("C5", 1),
-    ("B4", 1), ("E4", 1), ("G4", 1), ("C5", 1),
-    ("D5", 2), ("E5", 2),
-    ("C5", 2), ("A4", 2),
+    ("E5", 2),
+    ("B4", 1),
+    ("C5", 1),
+    ("D5", 1),
+    ("E5", 0.5),
+    ("D5", 0.5),
+    ("C5", 1),
+    ("B4", 1),
+    ("A4", 2),
+    ("A4", 1),
+    ("C5", 1),
+    ("E5", 2),
+    ("D5", 1),
+    ("C5", 1),
+    ("B4", 1),
+    ("E4", 1),
+    ("G4", 1),
+    ("C5", 1),
+    ("D5", 2),
+    ("E5", 2),
+    ("C5", 2),
+    ("A4", 2),
     ("A4", 4),
 )
 _RUN2: tuple[tuple[str, float], ...] = (  # run-through of P2, 32 beats
-    ("D5", 3), ("F5", 1), ("A5", 2), ("G5", 1), ("F5", 1),
-    ("E5", 3), ("C5", 1), ("E5", 2), ("D5", 1), ("C5", 1),
-    ("B4", 1), ("E4", 1), ("G4", 1), ("C5", 1),
-    ("D5", 2), ("E5", 2),
-    ("C5", 2), ("A4", 2),
+    ("D5", 3),
+    ("F5", 1),
+    ("A5", 2),
+    ("G5", 1),
+    ("F5", 1),
+    ("E5", 3),
+    ("C5", 1),
+    ("E5", 2),
+    ("D5", 1),
+    ("C5", 1),
+    ("B4", 1),
+    ("E4", 1),
+    ("G4", 1),
+    ("C5", 1),
+    ("D5", 2),
+    ("E5", 2),
+    ("C5", 2),
+    ("A4", 2),
     ("A4", 4),
 )
 _WALKDOWN: tuple[tuple[str, float], ...] = (  # arpeggio walkdown ending, 60 beats
-    ("E4", 4), ("C4", 4),
-    ("D4", 4), ("B3", 4),
-    ("C4", 4), ("A3", 4),
-    ("G3", 4), ("B3", 4),
-    ("E4", 4), ("C4", 4),
-    ("D4", 4), ("B3", 4),
-    ("C4", 2), ("E4", 2), ("A4", 4),
+    ("E4", 4),
+    ("C4", 4),
+    ("D4", 4),
+    ("B3", 4),
+    ("C4", 4),
+    ("A3", 4),
+    ("G3", 4),
+    ("B3", 4),
+    ("E4", 4),
+    ("C4", 4),
+    ("D4", 4),
+    ("B3", 4),
+    ("C4", 2),
+    ("E4", 2),
+    ("A4", 4),
     ("G4", 4),
 )
 THEME_A: tuple[tuple[str, float], ...] = (
-    _P1 + _P2 + _P1 + _P2
-    + _BRIDGE
-    + _CLIMAX
-    + _RUN + _RUN2 + _RUN + _RUN2
-    + _WALKDOWN
+    _P1 + _P2 + _P1 + _P2 + _BRIDGE + _CLIMAX + _RUN + _RUN2 + _RUN + _RUN2 + _WALKDOWN
 )
-MUSIC_BEAT = 60.0 / 190.0  # seconds per quarter note (score is 170; played a bit faster)
+MUSIC_BEAT = (
+    60.0 / 190.0
+)  # seconds per quarter note (score is 170; played a bit faster)
 
 # Bass line: the score's lower voice (the per-octave 4|/3| staff lines in
 # the transcription), dropped to octave 3 so it sits under the lead.
@@ -158,47 +230,75 @@ MUSIC_BEAT = 60.0 / 190.0  # seconds per quarter note (score is 170; played a bi
 # (it is the score's 3| voice), so the walkdown bass rests.
 _B1: tuple[tuple[str, float], ...] = (  # phrase 1, 32 beats
     ("R", 2),
-    ("B3", 5), ("B3", 1),
-    ("A3", 2), ("A3", 6),
-    ("B3", 2), ("B3", 0.5), ("B3", 7.5),
-    ("A3", 1.5), ("A3", 4.5),
+    ("B3", 5),
+    ("B3", 1),
+    ("A3", 2),
+    ("A3", 6),
+    ("B3", 2),
+    ("B3", 0.5),
+    ("B3", 7.5),
+    ("A3", 1.5),
+    ("A3", 4.5),
 )
 _B2: tuple[tuple[str, float], ...] = (  # phrase 2, 32 beats
     ("A3", 15),
-    ("B3", 1.5), ("B3", 0.5), ("B3", 9),
-    ("A3", 1.5), ("A3", 4.5),
+    ("B3", 1.5),
+    ("B3", 0.5),
+    ("B3", 9),
+    ("A3", 1.5),
+    ("A3", 4.5),
 )
 _B_BRIDGE: tuple[tuple[str, float], ...] = (  # bridge, 56 beats
-    ("A3", 4), ("A3", 4),
-    ("B3", 4), ("G3", 4),
-    ("A3", 4), ("E3", 4),
-    ("E3", 4), ("G3", 7),
-    ("A3", 4), ("B3", 5),
-    ("G3", 4), ("A3", 8),
+    ("A3", 4),
+    ("A3", 4),
+    ("B3", 4),
+    ("G3", 4),
+    ("A3", 4),
+    ("E3", 4),
+    ("E3", 4),
+    ("G3", 7),
+    ("A3", 4),
+    ("B3", 5),
+    ("G3", 4),
+    ("A3", 8),
 )
 _B_CLIMAX: tuple[tuple[str, float], ...] = (  # held G5 climax, 8 beats
     ("A3", 8),
 )
 _B_RUN: tuple[tuple[str, float], ...] = (  # run-through of the phrase, 32 beats
     ("R", 2),
-    ("B3", 5), ("B3", 1),
-    ("A3", 2), ("A3", 6),
-    ("B3", 2), ("B3", 0.5), ("B3", 7.5),
-    ("A3", 1.5), ("A3", 4.5),
+    ("B3", 5),
+    ("B3", 1),
+    ("A3", 2),
+    ("A3", 6),
+    ("B3", 2),
+    ("B3", 0.5),
+    ("B3", 7.5),
+    ("A3", 1.5),
+    ("A3", 4.5),
 )
 _B_RUN2: tuple[tuple[str, float], ...] = (  # run-through of phrase 2, 32 beats
     ("A3", 15),
-    ("B3", 1.5), ("B3", 0.5), ("B3", 9),
-    ("A3", 1.5), ("A3", 4.5),
+    ("B3", 1.5),
+    ("B3", 0.5),
+    ("B3", 9),
+    ("A3", 1.5),
+    ("A3", 4.5),
 )
 _B_WALKDOWN: tuple[tuple[str, float], ...] = (  # lead is already the bass here
     ("R", 60),
 )
 THEME_BASS: tuple[tuple[str, float], ...] = (
-    _B1 + _B2 + _B1 + _B2
+    _B1
+    + _B2
+    + _B1
+    + _B2
     + _B_BRIDGE
     + _B_CLIMAX
-    + _B_RUN + _B_RUN2 + _B_RUN + _B_RUN2
+    + _B_RUN
+    + _B_RUN2
+    + _B_RUN
+    + _B_RUN2
     + _B_WALKDOWN
 )
 
@@ -227,7 +327,11 @@ def _voice_samples(
         amp = 32767.0 * vol
         for i in range(n):
             phase = (freq * i / rate) % 1.0
-            v = math.sin(2.0 * math.pi * phase) if sine else (1.0 if phase < 0.5 else -1.0)
+            v = (
+                math.sin(2.0 * math.pi * phase)
+                if sine
+                else (1.0 if phase < 0.5 else -1.0)
+            )
             env = min(1.0, i / 120.0, (n - i) / (n * 0.2 + 1.0))
             samples.append(int(amp * v * env))
     return samples
@@ -293,8 +397,11 @@ class Music:
         try:
             fmt = pygame.mixer.get_init()
             rate = fmt[0] if fmt is not None and fmt[0] else 22050
-            self.sounds = [pygame.mixer.Sound(buffer=buf) for buf in render_voices(rate)]
+            self.sounds = [
+                pygame.mixer.Sound(buffer=buf) for buf in render_voices(rate)
+            ]
         except pygame.error:
+            _log.debug("music unavailable", exc_info=True)
             self.sounds = []
 
     def play(self) -> None:

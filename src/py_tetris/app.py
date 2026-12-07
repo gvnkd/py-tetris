@@ -13,35 +13,36 @@ Controls:
     Q                 quit
 """
 
-import random
-import sys
+import logging
 
 import pygame
 
 from py_tetris.audio import Music, Sounds
 from py_tetris.background import Background
-from py_tetris.constants import (
-    DEMO_RESTART_DELAY,
-    FPS,
-    HEIGHT,
-    MARATHON_RECT,
-    SPRINT_RECT,
-    ULTRA_RECT,
-    WIDTH,
-)
-from py_tetris.game import Bot, Game
+from py_tetris.constants import DEMO_RESTART_DELAY, FPS, HEIGHT, WIDTH
+from py_tetris.game import Bot, Game, GameMode
 from py_tetris.highscore import save_highscore
 from py_tetris.input import AutoRepeat
+from py_tetris.layout import MARATHON_RECT, SPRINT_RECT, ULTRA_RECT
 from py_tetris.render import draw
+
+_log = logging.getLogger(__name__)
 
 
 def main() -> None:
-    random.seed()
     try:
         pygame.mixer.pre_init(22050, -16, 1, 512)
     except pygame.error:
-        pass
+        _log.debug("mixer pre-init failed", exc_info=True)
     pygame.init()
+    try:
+        _game_loop()
+    finally:
+        pygame.quit()
+
+
+def _game_loop() -> None:
+    """Build the game state and run the frame loop until the player quits."""
     sounds = Sounds.build()
     music = Music()
     music.start()
@@ -62,7 +63,7 @@ def main() -> None:
     demo_restart_timer = 0.0
     left, right, down = AutoRepeat(), AutoRepeat(), AutoRepeat()
 
-    def start_human_game(game_mode: str) -> None:
+    def start_human_game(game_mode: GameMode) -> None:
         game.game_mode = game_mode
         game.mode = "human"
         game.reset()
@@ -175,9 +176,6 @@ def main() -> None:
             sounds.play("tetris" if game.last_cleared == 4 else "clear")
         game.last_tspin = ""
         game.last_cleared = 0
-
-    pygame.quit()
-    sys.exit()
 
 
 if __name__ == "__main__":

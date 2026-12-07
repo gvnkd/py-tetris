@@ -1,14 +1,15 @@
 """Game state: board, 7-bag, SRS rotation, lock delay, hold, scoring."""
 
 import random
+from typing import Literal
 
 from py_tetris.constants import (
     B2B_MULTIPLIER,
     BOT_DROP_PAUSE,
     BOT_THINK_INTERVAL,
     CLEAR_FLASH_DURATION,
-    COMBO_BONUS,
     COLS,
+    COMBO_BONUS,
     LOCK_DELAY,
     MAX_LOCK_RESETS,
     ROWS,
@@ -17,13 +18,34 @@ from py_tetris.constants import (
     TSPIN_SCORES,
     ULTRA_LEVEL,
     ULTRA_TIME,
+    Color,
 )
-from py_tetris.constants import Color
 from py_tetris.highscore import load_highscore
-from py_tetris.pieces import BOX, COLORS, I_KICKS, JLSTZ_KICKS, Piece, SHAPES, rotate_cells
+from py_tetris.pieces import (
+    BOX,
+    COLORS,
+    I_KICKS,
+    JLSTZ_KICKS,
+    SHAPES,
+    Piece,
+    rotate_cells,
+)
+
+#: who is playing: the demo bot or a human
+PlayMode = Literal["demo", "human"]
+#: selected game variant
+GameMode = Literal["marathon", "sprint", "ultra"]
+#: T-spin classification of the last lock
+TSpinKind = Literal["", "mini", "full"]
+#: last piece action (drives T-spin detection and SFX)
+LastAction = Literal["", "move", "rotate", "drop"]
+#: demo-bot animation state machine phase
+BotPhase = Literal["think", "execute", "pause"]
 
 
-def collides(board: list[list[Color | None]], cells: frozenset[tuple[int, int]], ox: int, oy: int) -> bool:
+def collides(
+    board: list[list[Color | None]], cells: frozenset[tuple[int, int]], ox: int, oy: int
+) -> bool:
     for cx, cy in cells:
         x, y = ox + cx, oy + cy
         if x < 0 or x >= COLS or y >= ROWS:
@@ -49,7 +71,9 @@ def stamp_cells(
     return placed
 
 
-def clear_lines(board: list[list[Color | None]]) -> tuple[list[list[Color | None]], int]:
+def clear_lines(
+    board: list[list[Color | None]],
+) -> tuple[list[list[Color | None]], int]:
     """Drop full rows; return (new board, rows cleared)."""
     kept = [row for row in board if any(c is None for c in row)]
     cleared = ROWS - len(kept)
@@ -84,7 +108,9 @@ def evaluate_board(board: list[list[Color | None]]) -> int:
     return -holes * 30 - sum(heights) * 2 - bumpiness
 
 
-def rest_y(board: list[list[Color | None]], cells: frozenset[tuple[int, int]], x: int, y0: int) -> int:
+def rest_y(
+    board: list[list[Color | None]], cells: frozenset[tuple[int, int]], x: int, y0: int
+) -> int:
     y = y0
     while not collides(board, cells, x, y + 1):
         y += 1
@@ -99,8 +125,8 @@ class Game:
     level: int
     over: bool
     paused: bool
-    mode: str  # "demo" (bot plays) or "human"
-    game_mode: str  # "marathon" | "sprint" | "ultra"
+    mode: PlayMode
+    game_mode: GameMode
     won: bool
     time_left: float  # seconds remaining (ultra only, 0 otherwise)
     next_kind: str
@@ -110,19 +136,25 @@ class Game:
     lock_resets: int
     last_cleared: int
     clear_flash: float
-    last_tspin: str  # "" | "mini" | "full", consumed by the app for SFX
+    last_tspin: TSpinKind  # consumed by the app for SFX
     combo: int  # consecutive line clears
     b2b_active: bool
-    last_action: str  # "" | "move" | "rotate" | "drop"
+    last_action: LastAction
     held_kind: str | None
     can_hold: bool
     highscore: int
+    rng: random.Random
 
     def __init__(
-        self, mode: str = "human", game_mode: str = "marathon", highscore: int | None = None
+        self,
+        mode: PlayMode = "human",
+        game_mode: GameMode = "marathon",
+        highscore: int | None = None,
+        rng: random.Random | None = None,
     ) -> None:
         self.mode = mode
         self.game_mode = game_mode
+        self.rng = rng if rng is not None else random.Random()
         self.highscore = load_highscore() if highscore is None else highscore
         self.reset()
 
@@ -154,7 +186,7 @@ class Game:
     def _draw_kind(self) -> str:
         if not self.bag:
             self.bag = list(SHAPES)
-            random.shuffle(self.bag)
+            self.rng.shuffle(self.bag)
         return self.bag.pop()
 
     @property
@@ -223,7 +255,8 @@ class Game:
 
     def _srs_kicks(self, direction: int) -> tuple[tuple[int, int], ...]:
         p = self.piece
-        assert p is not None
+        if p is None:
+            return ()
         table = I_KICKS if p.kind == "I" else JLSTZ_KICKS
         return table[(p.state, (p.state + direction) % 4)]
 
@@ -265,7 +298,7 @@ class Game:
         self.score += 2 * d
         self.lock()
 
-    def _detect_tspin(self, p: Piece) -> str:
+    def _detect_tspin(self, p: Piece) -> TSpinKind:
         """3-corner rule: T locked by a rotation with 3+ diagonal corners
         blocked; full if both corners on the piece's facing side are blocked."""
         if p.kind != "T" or self.last_action != "rotate":
@@ -277,7 +310,12 @@ class Game:
                 return True
             return y >= 0 and self.board[y][x] is not None
 
-        corners = ((cx - 1, cy - 1), (cx + 1, cy - 1), (cx - 1, cy + 1), (cx + 1, cy + 1))
+        corners = (
+            (cx - 1, cy - 1),
+            (cx + 1, cy - 1),
+            (cx - 1, cy + 1),
+            (cx + 1, cy + 1),
+        )
         if sum(blocked(x, y) for x, y in corners) < 3:
             return ""
         front = {
@@ -313,7 +351,11 @@ class Game:
                 self.combo = 0
             return
         difficult = cleared >= 4 or (tspin != "" and cleared >= 2)
-        base = TSPIN_SCORES[tspin][min(cleared, 3)] if tspin else SCORE_TABLE[min(cleared, 4)]
+        base = (
+            TSPIN_SCORES[tspin][min(cleared, 3)]
+            if tspin
+            else SCORE_TABLE[min(cleared, 4)]
+        )
         if difficult and self.b2b_active:
             base = int(base * B2B_MULTIPLIER)
         self.score += base * self.level
@@ -381,7 +423,7 @@ class Bot:
     def __init__(self) -> None:
         self.think_timer: float = 0.0
         self.pause_timer: float = 0.0
-        self.phase: str = "think"  # "think" | "execute" | "pause"
+        self.phase: BotPhase = "think"
         self.queue: list[tuple[str, int]] = []
         self.act_timer: float = 0.0
         self.plan_piece: Piece | None = None
@@ -442,8 +484,10 @@ class Bot:
             self.think_timer = 0.0
             return
         self.act_timer += dt / 1000.0
-        delay = self.MOVE_STEP if self.queue and self.queue[0][0] == "move" else (
-            self.ROTATE_STEP if self.queue else self.SETTLE
+        delay = (
+            self.MOVE_STEP
+            if self.queue and self.queue[0][0] == "move"
+            else (self.ROTATE_STEP if self.queue else self.SETTLE)
         )
         if self.act_timer < delay:
             return
@@ -465,7 +509,7 @@ class Bot:
         bag = list(game.bag)
         if not bag:
             bag = list(SHAPES)
-            random.shuffle(bag)
+            game.rng.shuffle(bag)
         return game.next_kind, bag.pop()
 
     def _candidates(
@@ -487,7 +531,7 @@ class Bot:
         return out[:limit] if limit else out
 
     def _best_score(self, board: list[list[Color | None]], kind: str) -> int:
-        best = -10**9
+        best = -(10**9)
         for s, _rot, _x, _y, _cells in self._candidates(board, kind, 0, None):
             best = max(best, s)
         return best
@@ -501,7 +545,9 @@ class Bot:
         best_total: int | None = None
         best_plan: tuple[bool, int, int] | None = None
 
-        for s, rot, x, _y, cells in self._candidates(game.board, p.kind, p.y, self.TOP_K):
+        for s, rot, x, _y, cells in self._candidates(
+            game.board, p.kind, p.y, self.TOP_K
+        ):
             sim, _cleared = place_piece(game.board, cells, x, _y)
             total = s + self._best_score(sim, n1)
             if best_total is None or total > best_total:
@@ -509,7 +555,9 @@ class Bot:
 
         if game.can_hold:
             hand, after = (n1, n2) if game.held_kind is None else (game.held_kind, n1)
-            for s, rot, x, _y, cells in self._candidates(game.board, hand, p.y, self.TOP_K):
+            for s, rot, x, _y, cells in self._candidates(
+                game.board, hand, p.y, self.TOP_K
+            ):
                 sim, _cleared = place_piece(game.board, cells, x, _y)
                 total = s + self._best_score(sim, after)
                 if best_total is not None and total > best_total:

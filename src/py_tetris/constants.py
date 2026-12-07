@@ -1,6 +1,8 @@
-"""Board, window, timing and color constants."""
+"""Board, window, timing and color constants (pure Python, no pygame).
 
-import pygame
+The pygame-dependent layout constants (mode-button rects) live in
+`py_tetris.layout` so the logic modules never import pygame.
+"""
 
 Color = tuple[int, int, int]
 
@@ -24,9 +26,6 @@ ARR_INTERVAL = 0.05  # seconds between repeats once DAS has elapsed
 
 SIDEBAR_X = BOARD_W + 15
 SIDEBAR_INNER_W = SIDEBAR_W - 30
-MARATHON_RECT = pygame.Rect(SIDEBAR_X, 416, SIDEBAR_INNER_W, 28)
-SPRINT_RECT = pygame.Rect(SIDEBAR_X, 450, SIDEBAR_INNER_W, 28)
-ULTRA_RECT = pygame.Rect(SIDEBAR_X, 484, SIDEBAR_INNER_W, 28)
 
 SPRINT_TARGET = 20  # lines to win sprint
 ULTRA_TIME = 120.0  # seconds for ultra

@@ -65,6 +65,19 @@ Baseline is M0 (done). Work top-down; each milestone should leave the game runna
 - [x] Walkdown bass rests (the lead is already the score's low voice there)
 - [x] Tests: bass theme well-formedness (section sums, register under C4, statement structure), mix determinism, bass audible under lead rests, 16-bit clamping, polyphonic voice length-alignment
 
+## M8 — Packaging & tooling polish (done)
+
+- [x] MIT `LICENSE` + complete PEP 621 metadata (authors, license, readme, keywords, classifiers, `[project.urls]`); `license = "MIT"` SPDX string (setuptools ≥ 77)
+- [x] Single-source version: `py_tetris.__version__` → `pyproject.toml` `dynamic` version; one `version` binding in `flake.nix` (kept in sync); git tags `v1.0.0`, `v1.1.0`
+- [x] `py.typed` (PEP 561) + `[tool.setuptools.package-data]`
+- [x] `ruff` lint + format (`pyproject.toml` config, devShell, hermetic `checks.ruff`, whole codebase formatted)
+- [x] mypy `--strict` extended to `tests/` (`mypy_path = ["tests"]` for the shared helpers); test files that poke `game.piece` use a documented per-module `union-attr` disable
+- [x] pygame-free logic layer: mode-button rects moved to `py_tetris/layout.py`; `constants`/`pieces`/`game`/`input`/`highscore` never import pygame
+- [x] `Literal` types for `mode`/`game_mode`/`last_tspin`/`last_action`/bot `phase`; injectable `Game(rng=)` (tests seed instances, not the global RNG)
+- [x] Tests split into per-area modules + `conftest.py` (SDL dummy drivers before any pygame import) + `helpers.py` (`pythonpath` pytest ini); games built with `highscore=0` (hermetic); fixed the latent RNG-order dependence in `test_bot_uses_hold_when_beneficial`
+- [x] `pytest-cov` in the hermetic test check; `logging` (debug) for swallowed audio/high-score errors; `main()` try/finally `pygame.quit()`, no `sys.exit()`/`random.seed()`
+- [x] `CHANGELOG.md` (Keep a Changelog), README badges + pip-install note, `.gitignore` build artifacts
+
 ## Backlog (ideas, not scheduled)
 
 - Deeper bot: 3–4 piece lookahead, T-spin setup search, better hold strategy

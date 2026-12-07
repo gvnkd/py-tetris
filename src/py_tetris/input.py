@@ -28,11 +28,10 @@ class AutoRepeat:
             return 0
         self.timer += dt / 1000.0
         steps = 0
-        if not self.das_passed:
-            if self.timer >= DAS_DELAY:
-                self.timer -= DAS_DELAY
-                self.das_passed = True
-                steps = 1
+        if not self.das_passed and self.timer >= DAS_DELAY:
+            self.timer -= DAS_DELAY
+            self.das_passed = True
+            steps = 1
         while self.das_passed and self.timer >= ARR_INTERVAL:
             self.timer -= ARR_INTERVAL
             steps += 1

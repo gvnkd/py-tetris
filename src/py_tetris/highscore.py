@@ -1,6 +1,9 @@
 """High score persistence in ~/.config/py-tetris/highscore (XDG honored)."""
 
+import logging
 import os
+
+_log = logging.getLogger(__name__)
 
 
 def highscore_path() -> str:
@@ -15,6 +18,7 @@ def load_highscore() -> int:
         with open(highscore_path(), encoding="utf-8") as f:
             return max(0, int(f.read().strip() or 0))
     except (OSError, ValueError):
+        _log.debug("could not read high score", exc_info=True)
         return 0
 
 
@@ -27,4 +31,4 @@ def save_highscore(score: int) -> None:
         with open(path, "w", encoding="utf-8") as f:
             f.write(f"{score}\n")
     except OSError:
-        pass
+        _log.debug("could not save high score", exc_info=True)

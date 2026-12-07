@@ -1,5 +1,8 @@
 # Py Tetris
 
+[![CI](https://github.com/gvnkd/py-tetris/actions/workflows/ci.yml/badge.svg)](https://github.com/gvnkd/py-tetris/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 Tetris in Python (pygame), run and developed via a Nix flake.
 
 The game starts in **demo mode** (an autoplay bot plays at a human-like
@@ -25,6 +28,13 @@ buttons start/restart in human mode.
 nix run .#
 ```
 
+Or, with any Python ≥ 3.10 (pygame is the only dependency):
+
+```sh
+pip install .
+py-tetris
+```
+
 ## Controls
 
 | Key | Action |
@@ -45,10 +55,11 @@ Held keys auto-repeat with DAS/ARR timing (170 ms delay, 50 ms rate).
 ## Develop
 
 ```sh
-nix develop .#          # python3, pygame, pytest, mypy; PYTHONPATH=src set
+nix develop .#          # python3, pygame, pytest, mypy, ruff; PYTHONPATH=src set
 python3 -m py_tetris    # run the game (live editing)
 python3 -m pytest tests -v
-python3 -m mypy         # strict type check (config in pyproject.toml)
+python3 -m mypy         # strict type check, src + tests (config in pyproject.toml)
+ruff check . && ruff format .   # lint + format
 ```
 
 Hermetic test run (what CI does):
@@ -59,12 +70,20 @@ nix flake check .#
 
 ## Layout
 
-- `src/py_tetris/` — the package: `constants`, `pieces` (shapes + SRS),
-  `audio` (SFX + Korobeiniki music), `highscore`, `game` (logic + bot,
-  no pygame), `input` (DAS/ARR), `render`, `app` (entry point)
-- `tests/` — headless pytest suite (102 cases)
-- `pyproject.toml` — PEP 621 metadata, entry point, mypy/pytest config
-- `flake.nix` — packages/app/devShell/checks, pinned to nixos-26.05
-  (see `flake.lock`)
+- `src/py_tetris/` — the package: `constants` (pure board/timing values),
+  `pieces` (shapes + SRS), `layout` (the pygame mode-button rects), `audio`
+  (SFX + Korobeiniki music), `highscore`, `game` (logic + bot, no pygame),
+  `input` (DAS/ARR), `render`, `app` (entry point)
+- `src/py_tetris/py.typed` — PEP 561 marker; the package is fully typed
+- `tests/` — headless pytest suite (102 cases) split by area; `conftest.py`
+  forces the dummy SDL drivers, `helpers.py` holds the shared builders
+- `pyproject.toml` — PEP 621 metadata, entry point, mypy / ruff / pytest /
+  coverage config; the version is read dynamically from `py_tetris.__version__`
+- `flake.nix` — packages/app/devShell/checks (pytest+cov, mypy, ruff),
+  pinned to nixos-26.05 (see `flake.lock`)
 - `py-tetris.desktop` + `icons/` — desktop entry and hicolor icons
 - `tmp/` — reference material for the music transcription (gitignored)
+
+## License
+
+MIT — see [LICENSE](LICENSE).

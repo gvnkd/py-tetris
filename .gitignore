@@ -6,3 +6,9 @@ __pycache__/
 result
 *.swp
 tmp/
+*.egg-info/
+build/
+dist/
+.venv/
+.coverage
+htmlcov/

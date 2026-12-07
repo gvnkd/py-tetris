@@ -37,7 +37,7 @@ class _TetrominoSprite:
 
 
 class _Drifter:
-    __slots__ = ("sprite", "base_x", "y", "speed", "phase", "sway", "freq")
+    __slots__ = ("base_x", "freq", "phase", "speed", "sprite", "sway", "y")
 
     def __init__(
         self,
@@ -63,7 +63,7 @@ class _Drifter:
 
 
 class _Glow:
-    __slots__ = ("img", "cx", "cy", "rx", "ry", "phase", "speed")
+    __slots__ = ("cx", "cy", "img", "phase", "rx", "ry", "speed")
 
     def __init__(
         self,
@@ -86,7 +86,11 @@ class _Glow:
     @property
     def pos(self) -> tuple[int, int]:
         x = self.cx + math.cos(self.phase) * self.rx - self.img.get_width() / 2
-        y = self.cy + math.sin(self.phase * 0.8 + 1.3) * self.ry - self.img.get_height() / 2
+        y = (
+            self.cy
+            + math.sin(self.phase * 0.8 + 1.3) * self.ry
+            - self.img.get_height() / 2
+        )
         return (int(x), int(y))
 
 

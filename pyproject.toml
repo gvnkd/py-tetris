@@ -1,17 +1,40 @@
 [build-system]
-requires = ["setuptools>=64"]
+# setuptools>=77 for the PEP 639 SPDX `license` string below
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "py-tetris"
-version = "1.0.0"
+dynamic = ["version"]  # single source of truth: py_tetris.__version__
 description = "Tetris game written in Python (pygame)"
+readme = "README.md"
+license = "MIT"
 requires-python = ">=3.10"
+authors = [{ name = "Sergey Bubnov", email = "omgbebebe@gmail.com" }]
+keywords = ["game", "tetris", "pygame"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Games/Entertainment :: Puzzle",
+]
 dependencies = [
     # upstream pygame's dist name; matches nixpkgs nixos-26.05 (pinned in the
     # flake), where python3Packages.pygame is upstream pygame, not pygame-ce
     "pygame>=2.1",
 ]
+
+[project.urls]
+Homepage = "https://github.com/gvnkd/py-tetris"
+Repository = "https://github.com/gvnkd/py-tetris"
+Issues = "https://github.com/gvnkd/py-tetris/issues"
 
 [project.scripts]
 py-tetris = "py_tetris.app:main"
@@ -19,9 +42,45 @@ py-tetris = "py_tetris.app:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+py_tetris = ["py.typed"]
+
+[tool.setuptools.dynamic]
+version = { attr = "py_tetris.__version__" }
+
 [tool.mypy]
 strict = true
-files = ["src/py_tetris"]
+files = ["src/py_tetris", "tests"]
+mypy_path = ["tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# "src" so the package is importable without PYTHONPATH, "tests" so the
+# shared test helpers are importable as `helpers`
+pythonpath = ["src", "tests"]
+
+[tool.ruff]
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "SIM",  # flake8-simplify
+    "RET",  # flake8-return
+    "ARG",  # flake8-unused-arguments
+    "PIE",  # flake8-pie
+    "RUF",  # ruff-specific checks
+]
+
+[tool.coverage.run]
+source = ["py_tetris"]
+
+[tool.coverage.report]
+show_missing = true

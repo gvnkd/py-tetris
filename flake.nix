@@ -15,12 +15,40 @@
         "aarch64-darwin"
       ];
 
+      # keep in sync with src/py_tetris/__init__.py (__version__), the single
+      # source of truth for the Python package (pyproject reads it dynamically)
+      version = "1.1.0";
+
+      # one hermetic check derivation: a python env with `env` packages runs
+      # `cmds` as the checkPhase (no build/configure/make, empty $out)
+      mkPyCheck =
+        pkgs:
+        name:
+        env:
+        cmds:
+        pkgs.stdenv.mkDerivation {
+          pname = "py-tetris-${name}";
+          inherit version;
+          src = self;
+          nativeBuildInputs = [ (pkgs.python3.withPackages env) ];
+          dontConfigure = true;
+          dontMake = true;
+          dontBuild = true;
+          doCheck = true;
+          installPhase = "mkdir -p $out";
+          checkPhase = ''
+            runHook preCheck
+            ${cmds}
+            runHook postCheck
+          '';
+        };
+
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
           pyTetris = pkgs.python3Packages.buildPythonApplication {
             pname = "py-tetris";
-            version = "1.0.0";
+            inherit version;
             src = self;
             pyproject = true;
             build-system = [ pkgs.python3Packages.setuptools ];
@@ -31,7 +59,7 @@
             # ever switched to nixos-unstable (where pygame is pygame-ce,
             # dist name "pygame-ce"), that check fails again: either flip the
             # pyproject dep to pygame-ce or re-add dontCheckRuntimeDeps.
-            # the test suite runs in checks.default, not during the build
+            # the test suite runs in checks, not during the build
             doInstallCheck = false;
             postInstall = ''
               install -Dm644 $src/py-tetris.desktop \
@@ -45,6 +73,7 @@
               description = "Tetris game written in Python";
               mainProgram = "py-tetris";
               desktopName = "py-tetris.desktop";
+              license = pkgs.lib.licenses.mit;
             };
           };
         in
@@ -67,7 +96,9 @@
             pkgs.python3
             pkgs.python3Packages.pygame
             pkgs.python3Packages.pytest
+            pkgs.python3Packages.pytest-cov
             pkgs.python3Packages.mypy
+            pkgs.python3Packages.ruff
           ];
           # NB: no dollar-brace parameter expansion in this string — Nix
           # interpolates dollar-brace groups in strings and would mangle the
@@ -87,47 +118,22 @@
             echo "Run the game with: python3 -m py_tetris  (or: nix run .#)"
             echo "Run the tests with: python3 -m pytest tests -v"
             echo "Type-check with:   python3 -m mypy"
+            echo "Lint & format:     ruff check . && ruff format ."
           '';
         };
       });
 
       checks = forAllSystems (pkgs: _pyTetris: {
-        default = pkgs.stdenv.mkDerivation {
-          pname = "py-tetris-tests";
-          version = "1.0.0";
-          src = self;
-          nativeBuildInputs = [
-            (pkgs.python3.withPackages (ps: with ps; [ ps.pytest ps.pygame ]))
-          ];
-          dontConfigure = true;
-          dontMake = true;
-          dontBuild = true;
-          doCheck = true;
-          installPhase = "mkdir -p $out";
-          checkPhase = ''
-            runHook preCheck
-            PYTHONPATH=src python -m pytest tests -v
-            runHook postCheck
-          '';
-        };
-        mypy = pkgs.stdenv.mkDerivation {
-          pname = "py-tetris-mypy";
-          version = "1.0.0";
-          src = self;
-          nativeBuildInputs = [
-            (pkgs.python3.withPackages (ps: with ps; [ ps.mypy ps.pygame ]))
-          ];
-          dontConfigure = true;
-          dontMake = true;
-          dontBuild = true;
-          doCheck = true;
-          installPhase = "mkdir -p $out";
-          checkPhase = ''
-            runHook preCheck
-            python -m mypy --strict src/py_tetris
-            runHook postCheck
-          '';
-        };
+        default = mkPyCheck pkgs "tests" (ps: with ps; [ pytest pytest-cov pygame ]) ''
+          PYTHONPATH=src python -m pytest tests -v --cov --cov-report=term-missing
+        '';
+        mypy = mkPyCheck pkgs "mypy" (ps: with ps; [ mypy pygame pytest ]) ''
+          python -m mypy
+        '';
+        ruff = mkPyCheck pkgs "ruff" (ps: [ ps.ruff ]) ''
+          ruff check .
+          ruff format --check .
+        '';
       });
     };
 }

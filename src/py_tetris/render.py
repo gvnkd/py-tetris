@@ -4,27 +4,25 @@ import pygame
 
 from py_tetris.background import Background
 from py_tetris.constants import (
+    BG,
     BOARD_H,
     BOARD_W,
-    BG,
     BORDER,
     CELL,
     COLS,
     DIM,
     GHOST,
     GRID,
-    MARATHON_RECT,
     PANEL,
     ROWS,
     SIDEBAR_INNER_W,
     SIDEBAR_X,
-    SPRINT_RECT,
     SPRINT_TARGET,
-    ULTRA_RECT,
     WHITE,
+    Color,
 )
-from py_tetris.constants import Color
 from py_tetris.game import Game
+from py_tetris.layout import MARATHON_RECT, SPRINT_RECT, ULTRA_RECT
 from py_tetris.pieces import COLORS, SHAPES
 
 
@@ -46,8 +44,12 @@ def draw_cell(
     lo = shade(color, -55)
     pygame.draw.line(surf, hi, (rect.x + 2, rect.y + 2), (rect.right - 3, rect.y + 2))
     pygame.draw.line(surf, hi, (rect.x + 2, rect.y + 2), (rect.x + 2, rect.bottom - 3))
-    pygame.draw.line(surf, lo, (rect.x + 2, rect.bottom - 3), (rect.right - 3, rect.bottom - 3))
-    pygame.draw.line(surf, lo, (rect.right - 3, rect.y + 2), (rect.right - 3, rect.bottom - 3))
+    pygame.draw.line(
+        surf, lo, (rect.x + 2, rect.bottom - 3), (rect.right - 3, rect.bottom - 3)
+    )
+    pygame.draw.line(
+        surf, lo, (rect.right - 3, rect.y + 2), (rect.right - 3, rect.bottom - 3)
+    )
     pygame.draw.rect(surf, shade(color, -90), rect, 1)
 
 
@@ -62,7 +64,9 @@ def draw_text(
     surf.blit(font.render(text, True, color), (x, y))
 
 
-def draw_preview(surf: pygame.Surface, kind: str, rect: pygame.Rect, cell: int = 22) -> None:
+def draw_preview(
+    surf: pygame.Surface, kind: str, rect: pygame.Rect, cell: int = 22
+) -> None:
     cells = SHAPES[kind]
     min_x = min(cx for cx, _ in cells)
     max_x = max(cx for cx, _ in cells)
@@ -141,7 +145,10 @@ def draw(
     pygame.draw.rect(screen, BORDER, board_rect, 2)
 
     f_tiny, f_small, f_med, f_big = (
-        fonts["tiny"], fonts["small"], fonts["med"], fonts["big"]
+        fonts["tiny"],
+        fonts["small"],
+        fonts["med"],
+        fonts["big"],
     )
 
     if game.clear_flash > 0 and game.last_cleared > 0:
@@ -151,11 +158,19 @@ def draw(
         flash.fill((255, 255, 255, alpha))
         screen.blit(flash, (0, (ROWS - n) * CELL))
         if game.last_tspin:
-            label = f_med.render("T-SPIN!" if game.last_tspin == "full" else "MINI T-SPIN", True, (250, 200, 0))
-            screen.blit(label, (BOARD_W // 2 - label.get_width() // 2, BOARD_H // 2 - 80))
+            label = f_med.render(
+                "T-SPIN!" if game.last_tspin == "full" else "MINI T-SPIN",
+                True,
+                (250, 200, 0),
+            )
+            screen.blit(
+                label, (BOARD_W // 2 - label.get_width() // 2, BOARD_H // 2 - 80)
+            )
         if game.combo >= 2:
             label = f_med.render(f"COMBO x{game.combo}", True, (250, 200, 0))
-            screen.blit(label, (BOARD_W // 2 - label.get_width() // 2, BOARD_H // 2 - 40))
+            screen.blit(
+                label, (BOARD_W // 2 - label.get_width() // 2, BOARD_H // 2 - 40)
+            )
 
     sx = SIDEBAR_X
     pw = SIDEBAR_INNER_W
@@ -178,16 +193,24 @@ def draw(
     draw_text(screen, "SCORE", sx + 10, info_rect.y + 30, f_small, DIM)
     draw_text(screen, str(game.score), sx + 10, info_rect.y + 48, f_big, WHITE)
     draw_text(screen, "BEST", sx + 10, info_rect.y + 86, f_small, DIM)
-    draw_text(screen, str(game.highscore), sx + 10, info_rect.y + 102, f_med, (250, 200, 0))
+    draw_text(
+        screen, str(game.highscore), sx + 10, info_rect.y + 102, f_med, (250, 200, 0)
+    )
     draw_text(screen, "LEVEL", sx + 112, info_rect.y + 30, f_small, DIM)
     draw_text(screen, str(game.level), sx + 112, info_rect.y + 48, f_big, WHITE)
     if game.game_mode == "ultra":
         t = int(game.time_left)
         draw_text(screen, "TIME", sx + 112, info_rect.y + 86, f_small, DIM)
-        draw_text(screen, f"{t // 60}:{t % 60:02d}", sx + 112, info_rect.y + 102, f_med, WHITE)
+        draw_text(
+            screen, f"{t // 60}:{t % 60:02d}", sx + 112, info_rect.y + 102, f_med, WHITE
+        )
     else:
         draw_text(screen, "LINES", sx + 112, info_rect.y + 86, f_small, DIM)
-        shown = f"{game.lines}/{SPRINT_TARGET}" if game.game_mode == "sprint" else str(game.lines)
+        shown = (
+            f"{game.lines}/{SPRINT_TARGET}"
+            if game.game_mode == "sprint"
+            else str(game.lines)
+        )
         draw_text(screen, shown, sx + 112, info_rect.y + 102, f_med, WHITE)
 
     mouse = pygame.mouse.get_pos()
@@ -202,14 +225,22 @@ def draw(
         pygame.draw.rect(screen, fill, rect, border_radius=5)
         pygame.draw.rect(screen, BORDER, rect, 1, border_radius=5)
         img = f_small.render(mode_label, True, WHITE if (hover or active) else DIM)
-        screen.blit(img, (rect.x + (rect.w - img.get_width()) // 2, rect.y + (rect.h - img.get_height()) // 2))
+        screen.blit(
+            img,
+            (
+                rect.x + (rect.w - img.get_width()) // 2,
+                rect.y + (rect.h - img.get_height()) // 2,
+            ),
+        )
 
     help_rect = pygame.Rect(sx, 522, pw, 70)
     draw_panel(screen, help_rect, "CONTROLS", f_small)
     for i, line in enumerate(
-        ["< > move   v drop   space hard",
-         "^/X/Z rotate   C hold",
-         "P pause   M mute   Q quit"]
+        [
+            "< > move   v drop   space hard",
+            "^/X/Z rotate   C hold",
+            "P pause   M mute   Q quit",
+        ]
     ):
         draw_text(screen, line, sx + 10, help_rect.y + 28 + i * 14, f_tiny, DIM)
 

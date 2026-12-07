@@ -1,7 +1,6 @@
 """Tetromino shapes, SRS kick tables, rotation math and the Piece class."""
 
-from py_tetris.constants import COLS
-from py_tetris.constants import Color
+from py_tetris.constants import COLS, Color
 
 SHAPES: dict[str, list[tuple[int, int]]] = {
     "I": [(0, 1), (1, 1), (2, 1), (3, 1)],
