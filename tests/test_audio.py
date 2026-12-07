@@ -1,5 +1,8 @@
 """Procedural sound effects and the Korobeiniki music (headless)."""
 
+from typing import NoReturn, cast
+
+import pygame
 import pytest
 
 from py_tetris.audio import (
@@ -45,6 +48,85 @@ def test_sounds_build_without_mixer() -> None:
 def test_sounds_disabled_plays_nothing() -> None:
     s = Sounds(enabled=False)
     s.play("move")
+
+
+# --- mixer paths (fake mixer, headless) ------------------------------------------
+
+
+class _FakeChannel:
+    def __init__(self) -> None:
+        self.stopped = 0
+
+    def stop(self) -> None:
+        self.stopped += 1
+
+
+class _FakeSound:
+    def __init__(self, buffer: bytes | None = None) -> None:
+        self.buffer = buffer
+        self.played: list[int] = []
+
+    def play(self, loops: int = 0) -> _FakeChannel:
+        self.played.append(loops)
+        return _FakeChannel()
+
+
+def _fake_mixer(monkeypatch: pytest.MonkeyPatch, rate: int = 22050) -> None:
+    monkeypatch.setattr(pygame.mixer, "get_init", lambda: (rate, -16, 1, 512))
+    monkeypatch.setattr(pygame.mixer, "Sound", _FakeSound)
+
+
+def test_sounds_build_with_fake_mixer(monkeypatch: pytest.MonkeyPatch) -> None:
+    _fake_mixer(monkeypatch)
+    s = Sounds.build()
+    assert set(s.tones) == {
+        "move",
+        "rotate",
+        "drop",
+        "hold",
+        "hard",
+        "clear",
+        "tetris",
+        "tspin",
+        "over",
+    }
+    assert all(isinstance(t, _FakeSound) for t in s.tones.values())
+    s.play("move")
+    assert cast(_FakeSound, s.tones["move"]).played == [0]
+    # muted: nothing plays
+    muted = Sounds(enabled=False, tones=dict(s.tones))
+    muted.play("rotate")
+    assert cast(_FakeSound, muted.tones["rotate"]).played == []
+
+
+def test_music_start_play_stop_with_fake_mixer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _fake_mixer(monkeypatch, rate=800)  # low rate: render_voices stays fast
+    m = Music()
+    m.start()
+    assert len(m.sounds) == 2  # lead + bass
+    assert all(isinstance(snd, _FakeSound) for snd in m.sounds)
+    m.play()
+    m.stop()
+    m.start()  # idempotent: the voices are already rendered
+    assert len(m.sounds) == 2
+
+
+def test_audio_swallows_mixer_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken_sound(*_args: object, **_kwargs: object) -> NoReturn:
+        raise pygame.error("no device")
+
+    monkeypatch.setattr(pygame.mixer, "get_init", lambda: (800, -16, 1, 512))
+    monkeypatch.setattr(pygame.mixer, "Sound", broken_sound)
+    s = Sounds.build()  # must not raise
+    assert s.tones == {}
+    s.play("move")  # no-op
+    m = Music()
+    m.start()  # must not raise
+    assert m.sounds == []
+    m.play()
+    m.stop()
 
 
 # --- music ------------------------------------------------------------------------

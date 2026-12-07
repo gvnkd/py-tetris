@@ -28,7 +28,10 @@ def save_highscore(score: int) -> None:
     path = highscore_path()
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
+        # write-then-rename: a crash mid-write can never truncate the file
+        tmp = f"{path}.tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
             f.write(f"{score}\n")
+        os.replace(tmp, path)
     except OSError:
         _log.debug("could not save high score", exc_info=True)

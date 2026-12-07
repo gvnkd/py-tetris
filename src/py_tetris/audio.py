@@ -4,11 +4,17 @@ import logging
 import math
 import struct
 from array import array
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Literal
 
 import pygame
 
 _log = logging.getLogger(__name__)
+
+#: one procedural SFX per gameplay action (keys of `Sounds.tones`)
+SoundName = Literal[
+    "move", "rotate", "drop", "hold", "hard", "clear", "tetris", "tspin", "over"
+]
 
 
 def _tone(freq: float, ms: int, vol: float, rate: int = 22050) -> bytes:
@@ -26,15 +32,7 @@ def _tone(freq: float, ms: int, vol: float, rate: int = 22050) -> bytes:
 @dataclass
 class Sounds:
     enabled: bool = True
-    move: pygame.mixer.Sound | None = None
-    rotate: pygame.mixer.Sound | None = None
-    drop: pygame.mixer.Sound | None = None
-    hold: pygame.mixer.Sound | None = None
-    hard: pygame.mixer.Sound | None = None
-    clear: pygame.mixer.Sound | None = None
-    tetris: pygame.mixer.Sound | None = None
-    tspin: pygame.mixer.Sound | None = None
-    over: pygame.mixer.Sound | None = None
+    tones: dict[SoundName, pygame.mixer.Sound] = field(default_factory=dict)
 
     @classmethod
     def build(cls) -> "Sounds":
@@ -44,23 +42,26 @@ class Sounds:
         try:
             fmt = pygame.mixer.get_init()
             rate = fmt[0] if fmt and fmt[0] else 22050
-            s.move = pygame.mixer.Sound(buffer=_tone(240, 45, 0.3, rate))
-            s.rotate = pygame.mixer.Sound(buffer=_tone(440, 60, 0.35, rate))
-            s.drop = pygame.mixer.Sound(buffer=_tone(180, 50, 0.35, rate))
-            s.hold = pygame.mixer.Sound(buffer=_tone(330, 60, 0.35, rate))
-            s.hard = pygame.mixer.Sound(buffer=_tone(90, 120, 0.5, rate))
-            s.clear = pygame.mixer.Sound(buffer=_tone(660, 130, 0.5, rate))
-            s.tetris = pygame.mixer.Sound(buffer=_tone(880, 220, 0.55, rate))
-            s.tspin = pygame.mixer.Sound(buffer=_tone(1046, 90, 0.5, rate))
-            s.over = pygame.mixer.Sound(buffer=_tone(110, 700, 0.5, rate))
+            s.tones = {
+                "move": pygame.mixer.Sound(buffer=_tone(240, 45, 0.3, rate)),
+                "rotate": pygame.mixer.Sound(buffer=_tone(440, 60, 0.35, rate)),
+                "drop": pygame.mixer.Sound(buffer=_tone(180, 50, 0.35, rate)),
+                "hold": pygame.mixer.Sound(buffer=_tone(330, 60, 0.35, rate)),
+                "hard": pygame.mixer.Sound(buffer=_tone(90, 120, 0.5, rate)),
+                "clear": pygame.mixer.Sound(buffer=_tone(660, 130, 0.5, rate)),
+                "tetris": pygame.mixer.Sound(buffer=_tone(880, 220, 0.55, rate)),
+                "tspin": pygame.mixer.Sound(buffer=_tone(1046, 90, 0.5, rate)),
+                "over": pygame.mixer.Sound(buffer=_tone(110, 700, 0.5, rate)),
+            }
         except pygame.error:
             _log.debug("sound effects unavailable", exc_info=True)
+            s.tones = {}
         return s
 
-    def play(self, name: str) -> None:
+    def play(self, name: SoundName) -> None:
         if not self.enabled:
             return
-        snd = getattr(self, name, None)
+        snd = self.tones.get(name)
         if snd is not None:
             snd.play()
 

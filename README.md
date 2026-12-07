@@ -55,11 +55,12 @@ Held keys auto-repeat with DAS/ARR timing (170 ms delay, 50 ms rate).
 ## Develop
 
 ```sh
-nix develop .#          # python3, pygame, pytest, mypy, ruff; PYTHONPATH=src set
+nix develop .#          # python3, pygame, pytest, mypy, ruff, pre-commit; PYTHONPATH=src set
 python3 -m py_tetris    # run the game (live editing)
 python3 -m pytest tests -v
 python3 -m mypy         # strict type check, src + tests (config in pyproject.toml)
-ruff check . && ruff format .   # lint + format
+ruff check . && ruff format .   # lint + format (or: nix fmt)
+pre-commit install      # optional: run the ruff hooks on commit
 ```
 
 Hermetic test run (what CI does):

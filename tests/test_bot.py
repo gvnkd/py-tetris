@@ -9,7 +9,7 @@ so `union-attr` on `game.piece` is intentionally not tracked here.
 import random
 
 from py_tetris.constants import COLS, ROWS, Color
-from py_tetris.game import Bot, Game, evaluate_placement
+from py_tetris.game import Bot, BotPhase, Game, evaluate_placement
 from py_tetris.pieces import SHAPES, Piece
 
 # --- placement evaluation ----------------------------------------------------------
@@ -150,3 +150,79 @@ def test_bot_uses_hold_when_beneficial() -> None:
     Bot().play(g)
     assert g.held_kind == "T"  # bot held the T to let the I finish the line
     assert g.lines == 1
+
+
+class _FixedPlanBot(Bot):
+    """Bot with a pinned plan, for exercising the failure paths."""
+
+    def __init__(self, plan: tuple[bool, int, int] | None) -> None:
+        super().__init__()
+        self._plan = plan
+
+    def plan_move(self, game: Game) -> tuple[bool, int, int] | None:  # noqa: ARG002
+        return self._plan
+
+
+def test_bot_repans_when_planned_piece_locks() -> None:
+    g = Game(mode="demo", highscore=0, rng=random.Random(2))
+    bot = Bot()
+    for _ in range(60):  # wait for a non-trivial plan
+        bot.step(g, 100)
+        g.update(100)
+        if bot.queue:
+            break
+    assert bot.queue
+    g.hard_drop()  # the planned piece locks mid-animation
+    piece_after = g.piece
+    bot.step(g, 100)  # identity mismatch -> back to think, plan dropped
+    assert bot.phase == "think"
+    assert not bot.queue
+    assert g.piece is piece_after
+
+
+def test_bot_drops_when_animated_move_is_blocked() -> None:
+    g = Game(mode="demo", highscore=0, rng=random.Random(2))
+    for row in range(ROWS):
+        g.board[row][COLS - 1] = (1, 1, 1)  # wall on the right edge
+    g.piece = Piece("T")
+    g.piece.x = COLS - 4
+    bot = Bot()
+    # drive the state machine into "execute" with a queued move, the way
+    # _start_execute would; the wall then makes that move illegal
+    bot.phase = "execute"
+    bot.plan_piece = g.piece
+    bot.queue = [("move", 1)]
+    bot.step(g, 100)  # the move collides -> abort into a hard drop + pause
+    assert not bot.queue
+    phase: BotPhase = bot.phase  # step() may have moved on; re-read it
+    assert phase == "pause"
+    assert g.piece is not None  # a fresh piece spawned after the drop
+
+
+def test_bot_play_without_piece_is_a_noop() -> None:
+    g = Game(mode="demo", highscore=0, rng=random.Random(2))
+    g.piece = None
+    Bot().play(g)  # plan_move returns None; hard_drop is a no-op; no crash
+
+
+def test_bot_play_hard_drops_when_rotation_fails() -> None:
+    g = Game(mode="demo", highscore=0, rng=random.Random(2))
+    g.piece = Piece("I")
+    g.piece.x = 0
+    g.piece.y = ROWS - 2
+    for x in range(COLS):
+        g.board[ROWS - 3][x] = (5, 5, 5)  # wedged: every SRS kick collides
+    _FixedPlanBot((False, 1, 0)).play(g)  # plan asks for one rotation
+    # the rotation fails -> immediate hard drop; the I clears the bottom row
+    assert g.lines == 1
+
+
+def test_bot_play_hard_drops_when_a_move_is_blocked() -> None:
+    g = Game(mode="demo", highscore=0, rng=random.Random(2))
+    for row in range(ROWS):
+        g.board[row][COLS - 1] = (1, 1, 1)  # wall on the right edge
+    g.piece = Piece("T")
+    g.piece.x = COLS - 4
+    # plan: no rotation, move right into the wall -> the first step fails
+    _FixedPlanBot((False, 0, COLS - 2)).play(g)
+    assert g.score > 0  # the aborted plan still hard-dropped the piece

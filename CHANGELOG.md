@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-07
+
+### Added
+
+- High score is persisted on quit too: a record made mid-game is no longer
+  lost when the player exits before game over
+- `nix fmt` support (flake `formatter` output = `ruff format`)
+- Optional `.pre-commit-config.yaml` (local hooks running the devShell's
+  ruff, so hooks and CI never drift in version)
+- Coverage floor: `fail_under = 84` in the coverage config (CI now fails on
+  coverage regressions)
+- Tests: fake-mixer paths (Sounds build/play/mute, Music start/play/stop,
+  mixer-error swallowing), XDG home fallback, save OSError swallowing,
+  non-positive score no-op, render overlays (TIME UP / YOU WIN / T-SPIN /
+  COMBO / hold dim / no-background), bot failure paths (re-plan when the
+  planned piece locks mid-animation, blocked animated move, failed
+  rotation/move in `play`), and the game's no-piece safety contract
+
+### Changed
+
+- `Sounds` keeps its tones in a `dict[SoundName, Sound]` keyed by a new
+  `SoundName` Literal — replaces the `getattr`-based string lookup
+- Music rendering is deferred until after the first frame is shown: startup
+  no longer blocks ~0.5 s before the window appears (and a first-iteration
+  mute is respected)
+- High-score writes are atomic (temp file + `os.replace`)
+
 ## [1.1.0] - 2026-12-07
 
 ### Added

@@ -78,6 +78,16 @@ Baseline is M0 (done). Work top-down; each milestone should leave the game runna
 - [x] `pytest-cov` in the hermetic test check; `logging` (debug) for swallowed audio/high-score errors; `main()` try/finally `pygame.quit()`, no `sys.exit()`/`random.seed()`
 - [x] `CHANGELOG.md` (Keep a Changelog), README badges + pip-install note, `.gitignore` build artifacts
 
+## M9 — Post-review polish (done)
+
+- [x] High score saved on quit as well (was only saved on the game-over transition — a mid-game record was lost)
+- [x] `Sounds` → `dict[SoundName, Sound]` (new `SoundName` Literal; drops the `getattr` string lookup); `play()` type-checked
+- [x] Music rendering deferred to after the first frame (startup no longer blocks ~0.5 s before the window shows; first-iteration mute respected)
+- [x] Atomic high-score write (temp + `os.replace`)
+- [x] Coverage floor `fail_under = 84` + tests for the fake-mixer paths, XDG home fallback, save-error swallowing, render overlays (TIME UP / YOU WIN / T-SPIN / COMBO / hold dim), bot failure paths (re-plan on mid-lock, blocked move, failed rotate/move in `play`), no-piece safety contract — 115 cases, audio/highscore/input/pieces/layout 100%, total 85%
+- [x] `nix fmt` (flake `formatter` = ruff wrapped with the `format` subcommand) + `.pre-commit-config.yaml` (local hooks, `language: system`, no version drift) + `pre-commit` in the devShell
+- [x] Release 1.2.0
+
 ## Backlog (ideas, not scheduled)
 
 - Deeper bot: 3–4 piece lookahead, T-spin setup search, better hold strategy

@@ -38,6 +38,51 @@ def test_render_frames_headless() -> None:
         pygame.quit()
 
 
+def test_render_mode_displays_and_overlays() -> None:
+    """The sidebar mode displays and overlay branches not hit by the basic
+    frame test: sprint/ultra info rows, TIME UP, YOU WIN, T-SPIN/COMBO flash."""
+    pygame.init()
+    try:
+        screen = pygame.display.set_mode((WIDTH, HEIGHT))
+        fonts = {
+            "tiny": pygame.font.Font(None, 16),
+            "small": pygame.font.Font(None, 20),
+            "med": pygame.font.Font(None, 30),
+            "big": pygame.font.Font(None, 40),
+            "huge": pygame.font.Font(None, 64),
+        }
+        # sprint: LINES n/20 display, drawn without a background
+        g = Game(game_mode="sprint", highscore=0)
+        g.lines = 7
+        draw(screen, g, fonts)
+        # ultra: TIME display, then the TIME UP overlay
+        u = Game(game_mode="ultra", highscore=0)
+        u.time_left = 75.0
+        draw(screen, u, fonts)
+        u.over = True
+        draw(screen, u, fonts)
+        # the win overlay
+        w = Game(highscore=0)
+        w.won = True
+        w.over = True
+        draw(screen, w, fonts)
+        # line-clear flash with the T-SPIN and COMBO labels
+        f = Game(highscore=0)
+        f.last_cleared = 2
+        f.clear_flash = CLEAR_FLASH_DURATION
+        f.last_tspin = "full"
+        f.combo = 3
+        draw(screen, f, fonts)
+        # hold panel: preview + the locked-out dim overlay
+        h = Game(highscore=0)
+        h.held_kind = "T"
+        h.can_hold = False
+        draw(screen, h, fonts)
+        pygame.display.flip()
+    finally:
+        pygame.quit()
+
+
 def test_background_animates() -> None:
     pygame.init()
     try:

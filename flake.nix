@@ -17,7 +17,7 @@
 
       # keep in sync with src/py_tetris/__init__.py (__version__), the single
       # source of truth for the Python package (pyproject reads it dynamically)
-      version = "1.1.0";
+      version = "1.2.0";
 
       # one hermetic check derivation: a python env with `env` packages runs
       # `cmds` as the checkPhase (no build/configure/make, empty $out)
@@ -83,6 +83,17 @@
     {
       packages = forAllSystems (_: pyTetris: { default = pyTetris; });
 
+      # `nix fmt` support: ruff needs its `format` subcommand, so wrap it
+      formatter = nixpkgs.lib.genAttrs systems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        pkgs.writeShellScriptBin "fmt" ''
+          exec ${pkgs.python3Packages.ruff}/bin/ruff format "$@"
+        ''
+      );
+
       apps = forAllSystems (_: pyTetris: {
         default = {
           type = "app";
@@ -99,6 +110,9 @@
             pkgs.python3Packages.pytest-cov
             pkgs.python3Packages.mypy
             pkgs.python3Packages.ruff
+            # pre-commit lives at the top level in nixpkgs 26.05
+            # (python3Packages.pre-commit does not exist)
+            pkgs.pre-commit
           ];
           # NB: no dollar-brace parameter expansion in this string — Nix
           # interpolates dollar-brace groups in strings and would mangle the
@@ -119,6 +133,7 @@
             echo "Run the tests with: python3 -m pytest tests -v"
             echo "Type-check with:   python3 -m mypy"
             echo "Lint & format:     ruff check . && ruff format ."
+            echo "Commit hooks:      pre-commit install (or: nix fmt)"
           '';
         };
       });

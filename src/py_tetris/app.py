@@ -45,8 +45,6 @@ def _game_loop() -> None:
     """Build the game state and run the frame loop until the player quits."""
     sounds = Sounds.build()
     music = Music()
-    music.start()
-    music.play()
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
     pygame.display.set_caption("Tetris")
     clock = pygame.time.Clock()
@@ -69,6 +67,7 @@ def _game_loop() -> None:
         game.reset()
 
     running = True
+    first_frame = True
     while running:
         dt = clock.tick(FPS)
         for event in pygame.event.get():
@@ -169,6 +168,14 @@ def _game_loop() -> None:
         draw(screen, game, fonts, bg)
         pygame.display.flip()
 
+        if first_frame:
+            # start the music only once the window is on screen: rendering the
+            # ~2 min loop blocks the main thread for a fraction of a second
+            first_frame = False
+            music.start()
+            if sounds.enabled:
+                music.play()
+
         # consume the clear event after rendering (flash text needs it this frame)
         if game.last_tspin:
             sounds.play("tspin")
@@ -176,6 +183,9 @@ def _game_loop() -> None:
             sounds.play("tetris" if game.last_cleared == 4 else "clear")
         game.last_tspin = ""
         game.last_cleared = 0
+
+    # persist a record made mid-game even when the player quits early
+    save_highscore(game.highscore)
 
 
 if __name__ == "__main__":

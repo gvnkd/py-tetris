@@ -505,3 +505,17 @@ def test_reset_clears_everything() -> None:
     assert not g.over
     assert all(c is None for row in g.board for c in row)
     assert g.piece is not None
+
+
+def test_game_methods_are_safe_without_piece() -> None:
+    # defensive contract: every piece-facing method tolerates piece=None
+    g = Game(highscore=0)
+    g.piece = None
+    assert not g.move(1, 0)
+    assert not g.rotate(1)
+    g.hold()  # no crash
+    g.soft_drop()  # the move fails -> lock is a no-op
+    g.hard_drop()  # no crash
+    assert g.drop_distance() == 0
+    assert g.lock() == 0
+    assert not g.grounded()

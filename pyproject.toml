@@ -84,3 +84,6 @@ source = ["py_tetris"]
 
 [tool.coverage.report]
 show_missing = true
+# CI fails below this (currently ~85%; app.py/__main__.py entry points are
+# never imported by tests, so the ceiling is not 100)
+fail_under = 84
